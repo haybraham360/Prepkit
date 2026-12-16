@@ -142,19 +142,25 @@ body {
   transform: rotateY(180deg);
 }
 
-/* The iridescent rings: the one showpiece motion on the landing page */
-@keyframes orbit {
-  to {
-    transform: rotate(360deg);
+/* The landing deck: the one showpiece motion. Cards fan out once on load. */
+@keyframes deck-in {
+  from {
+    transform: translate(0, 24px) rotate(0deg);
+    opacity: 0;
   }
 }
-.orbit-spin {
-  animation: orbit 40s linear infinite;
-  transform-origin: center;
+.deck-card {
+  animation: deck-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.deck-card:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.deck-card:nth-child(3) {
+  animation-delay: 0.24s;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .orbit-spin {
+  .deck-card {
     animation: none;
   }
   .flip-inner {

@@ -83,6 +83,20 @@ describe("offlineBreakdown", () => {
   });
 });
 
+describe("offlineBreakdown key points", () => {
+  it("never repeats a point (bold definitions vs plain sentences)", () => {
+    const text = [
+      "**Chloroplasts** — The organelles in plant cells where photosynthesis takes place.",
+      "- **Ribosomes** — The structures that assemble proteins by translating messenger RNA.",
+      "Eukaryotic cells, found in plants, animals and fungi, have a nucleus and membrane-bound organelles.",
+    ].join("\n");
+    const b = offlineBreakdown({ name: "Cells", summary: "", priority: 1, chunkIds: [], isGeneral: false }, [chunk("c", text)]);
+    const contents = b.keyPoints.map((k) => k.content.toLowerCase().replace(/[^a-z]+/g, " ").trim());
+    expect(new Set(contents).size).toBe(contents.length);
+    expect(b.keyPoints).toHaveLength(3);
+  });
+});
+
 describe("offlineFlashcards", () => {
   it("respects the requested count and has no duplicate fronts", () => {
     const cards = offlineFlashcards(reactTopic, 6);

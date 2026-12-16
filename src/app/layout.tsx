@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Urbanist } from "next/font/google";
+import Script from "next/script";
 import { THEME_SCRIPT } from "@/components/theme-toggle";
 import "./globals.css";
 
@@ -21,10 +22,13 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={urbanist.variable}>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      </head>
-      <body className="font-sans">{children}</body>
+      <body className="font-sans">
+        {/* Sets dark mode before first paint, so there's no flash of the wrong theme. */}
+        <Script id="theme" strategy="beforeInteractive">
+          {THEME_SCRIPT}
+        </Script>
+        {children}
+      </body>
     </html>
   );
 }

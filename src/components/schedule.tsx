@@ -51,7 +51,7 @@ export function PlanTimeline({ items, isToday, emptyText }: { items: PlanItem[];
   const slots = Array.from(new Set(items.map((i) => i.time)));
   const nowH = new Date().getHours();
   return (
-    <ol className="space-y-1">
+    <ol className="@container space-y-1">
       {slots.map((slot) => {
         const h = Number(slot.slice(0, 2));
         return (
@@ -61,7 +61,7 @@ export function PlanTimeline({ items, isToday, emptyText }: { items: PlanItem[];
               <span className="h-px flex-1 border-t border-dashed border-line" />
             </div>
             {isToday && h <= nowH && nowH < h + 2 && <div className="mb-2 ml-[84px] h-0.5 rounded-full bg-coral" aria-label="Now" />}
-            <div className="ml-[84px] grid gap-2 pb-2 sm:grid-cols-2">
+            <div className="ml-4 grid gap-2 pb-2 @md:ml-[84px] @2xl:grid-cols-2">
               {items
                 .filter((i) => i.time === slot)
                 .map((i) => (

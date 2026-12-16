@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, Flag, Send, Sparkles } from "lucide-react";
 import { Badge, Button, LinkButton, Panel, Progress, Textarea } from "@/components/ui";
 import { RichText } from "@/components/rich-text";
-import { Orbits } from "@/components/orbits";
+import { LogoMark } from "@/components/logo";
 import type { MockConfig, MockFeedback, MockMessageMeta, MockReport } from "@/lib/db/schema";
 import { cn } from "@/lib/utils";
 
@@ -200,7 +200,7 @@ export function MockChat({
 
       {ending && !report && (
         <Panel className="mt-6 flex items-center gap-3">
-          <Orbits spin className="size-10" />
+          <LogoMark className="size-10 animate-pulse motion-reduce:animate-none" />
           <p className="font-semibold">Writing your report…</p>
         </Panel>
       )}
@@ -332,10 +332,7 @@ function Report({ report, spaceId, exam }: { report: MockReport; spaceId: string
   return (
     <Panel className="mt-8 space-y-6 p-6 sm:p-8">
       <div className="flex flex-wrap items-center gap-6">
-        <div className="relative grid size-28 shrink-0 place-items-center">
-          <Orbits className="absolute inset-0 opacity-40" />
-          <span className="relative text-4xl font-bold">{report.overallScore ? report.overallScore.toFixed(1) : "—"}</span>
-        </div>
+        <ScoreRing score={report.overallScore} />
         <div className="min-w-0 flex-1">
           <h2 className="text-2xl font-bold">Your {exam ? "exam" : "interview"} report</h2>
           <p className="mt-1 text-ink-soft">{report.summary}</p>
@@ -380,5 +377,25 @@ function Report({ report, spaceId, exam }: { report: MockReport; spaceId: string
         <LinkButton href={`/prep/${spaceId}/flashcards`} variant="outline">Drill flashcards</LinkButton>
       </div>
     </Panel>
+  );
+}
+
+/** Overall score out of 5 as a filled ring. */
+function ScoreRing({ score }: { score: number }) {
+  const r = 48;
+  const c = 2 * Math.PI * r;
+  const frac = Math.max(0, Math.min(1, score / 5));
+  const tone = score >= 4 ? "var(--mint)" : score >= 3 ? "var(--violet)" : score > 0 ? "var(--coral)" : "var(--line)";
+  return (
+    <div className="relative grid size-28 shrink-0 place-items-center" role="img" aria-label={score ? `Overall score ${score.toFixed(1)} out of 5` : "No score yet"}>
+      <svg viewBox="0 0 112 112" className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx="56" cy="56" r={r} fill="none" stroke="var(--line)" strokeWidth="10" />
+        <circle cx="56" cy="56" r={r} fill="none" stroke={tone} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${frac * c} ${c}`} />
+      </svg>
+      <span className="relative text-center leading-none">
+        <span className="block text-3xl font-bold">{score ? score.toFixed(1) : "—"}</span>
+        <span className="text-xs font-semibold text-muted">out of 5</span>
+      </span>
+    </div>
   );
 }

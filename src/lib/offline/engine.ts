@@ -114,17 +114,20 @@ export function offlineBreakdown(topic: TopicDraft, chunks: ChunkInput[]): Break
     .join(" ");
 
   const keyPoints: BreakdownDraft["keyPoints"] = [];
+  // Compare on plain text: definitions keep their **markup**, ranked sentences don't.
+  const plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const used = new Set<string>();
+  const markUsed = (...texts: string[]) => texts.forEach((t) => used.add(plain(t)));
   for (const d of defs.slice(0, 4)) {
     keyPoints.push({ content: `${d.term} — ${d.definition}`, importance: 0, sourceIds: sourceFor(chunks, d.sentence) });
-    used.add(d.sentence);
+    markUsed(d.sentence, `${d.term} ${d.definition}`);
   }
   for (const r of ranked) {
     if (keyPoints.length >= 7) break;
     // pitfalls and "For example, …" sentences have their own sections
-    if (used.has(r.sentence) || PITFALL.test(r.sentence) || OPENS_WITH_EXAMPLE.test(r.sentence)) continue;
+    if (used.has(plain(r.sentence)) || PITFALL.test(r.sentence) || OPENS_WITH_EXAMPLE.test(r.sentence)) continue;
     keyPoints.push({ content: r.sentence, importance: 0, sourceIds: sourceFor(chunks, r.sentence) });
-    used.add(r.sentence);
+    markUsed(r.sentence);
   }
   keyPoints.forEach((k, i) => (k.importance = Math.max(1, 5 - Math.floor((i * 5) / Math.max(keyPoints.length, 1)))));
 
@@ -133,7 +136,7 @@ export function offlineBreakdown(topic: TopicDraft, chunks: ChunkInput[]): Break
     ...codeBlocks(text)
       .slice(0, 2)
       .map((c) => "```\n" + c + "\n```"),
-    ...inOrder.filter((s) => EXAMPLE.test(s) && !used.has(s)).slice(0, 2),
+    ...inOrder.filter((s) => EXAMPLE.test(s) && !used.has(plain(s))).slice(0, 2),
   ].slice(0, 3);
 
   return { summary, explanation: explanation || summary, keyPoints, pitfalls, examples };

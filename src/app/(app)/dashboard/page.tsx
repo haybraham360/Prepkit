@@ -7,7 +7,7 @@ import { userActivity } from "@/lib/data/queries";
 import { planForDay, weekDays } from "@/lib/plan";
 import { SpaceCard } from "@/components/space-card";
 import { PlanTimeline, WeekStrip, isoDay } from "@/components/schedule";
-import { GlassRing } from "@/components/orbits";
+import { GlassRing } from "@/components/glass-ring";
 import { Avatar } from "@/components/app-nav";
 import { LinkButton, SectionTitle, buttonClass } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme-toggle";

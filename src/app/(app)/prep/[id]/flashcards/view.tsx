@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
-import { Badge, Button, Field, Input, Panel, Progress, Textarea } from "@/components/ui";
+import { Check, ChevronLeft, ChevronRight, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { Badge, Button, Field, Input, LinkButton, Panel, Progress, Textarea } from "@/components/ui";
 import { RichText } from "@/components/rich-text";
 import { Sources } from "@/components/sources";
 import { cn, formatDate } from "@/lib/utils";
@@ -67,12 +67,15 @@ export function FlashcardsView({ spaceId, topics, cards, initialTopic }: { space
   );
 }
 
+/** A position in this session's queue is "answered" once rated (1–4) or skipped (0). */
+type Answer = 0 | 1 | 2 | 3 | 4;
+
 function Review({ spaceId, topic }: { spaceId: string; topic: string | null }) {
   const [queue, setQueue] = useState<ReviewCard[] | null>(null);
-  const [cram, setCram] = useState(false);
-  const [index, setIndex] = useState(0);
+  const [answers, setAnswers] = useState<Answer[]>([]);
+  const [pos, setPos] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const [done, setDone] = useState({ total: 0, again: 0 });
+  const [cram, setCram] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(
@@ -86,9 +89,9 @@ function Review({ spaceId, topic }: { spaceId: string; topic: string | null }) {
       if (!res.ok) return setError("Couldn't load your cards. Refresh to try again.");
       const body = await res.json();
       setQueue(body.cards);
-      setIndex(0);
+      setAnswers([]);
+      setPos(0);
       setFlipped(false);
-      setDone({ total: 0, again: 0 });
       setCram(all);
     },
     [spaceId, topic],
@@ -97,78 +100,90 @@ function Review({ spaceId, topic }: { spaceId: string; topic: string | null }) {
     load();
   }, [load]);
 
-  const card = queue?.[index];
+  const card = queue?.[pos];
+  /** Positions before `frontier` have been answered; `pos < frontier` means looking back. */
+  const frontier = answers.length;
+  const lookingBack = pos < frontier;
+  const answer = lookingBack ? answers[pos] : undefined;
 
-  const rate = useCallback(
-    async (rating: number) => {
-      if (!card || !queue) return;
-      if (!cram) {
-        fetch(`/api/flashcards/${card.id}/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rating }) }).catch(() =>
-          setError("A rating didn't save. Check your connection."),
-        );
-      }
-      // "Again" puts the card back at the end of this session's queue.
-      if (rating === 1) setQueue([...queue, card]);
-      setDone((d) => ({ total: d.total + 1, again: d.again + (rating === 1 ? 1 : 0) }));
-      setFlipped(false);
-      setIndex((i) => i + 1);
+  const go = useCallback(
+    (to: number) => {
+      if (!queue) return;
+      const next = Math.max(0, Math.min(to, frontier));
+      setPos(next);
+      // cards you've already answered open on the answer side
+      setFlipped(next < frontier);
     },
-    [card, queue, cram],
+    [queue, frontier],
+  );
+
+  const record = useCallback(
+    (a: Answer) => {
+      if (!card || !queue || lookingBack) return;
+      if (a > 0 && !cram) {
+        fetch(`/api/flashcards/${card.id}/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rating: a }) })
+          .then((r) => {
+            if (!r.ok) throw new Error();
+          })
+          .catch(() => setError("A rating didn't save. Check your connection."));
+      }
+      // "Again" and "Skip" bring the card back at the end of this session.
+      if (a === 1 || a === 0) setQueue([...queue, card]);
+      setAnswers([...answers, a]);
+      setPos(pos + 1);
+      setFlipped(false);
+    },
+    [card, queue, lookingBack, cram, answers, pos],
   );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!card || (e.target as HTMLElement)?.closest("input,textarea,select")) return;
+      const target = e.target as HTMLElement | null;
+      if (!card || e.metaKey || e.ctrlKey || e.altKey || target?.closest("input,textarea,select")) return;
+      const onButton = !!target?.closest("button,a,summary");
       if (e.code === "Space" || e.key === "Enter") {
+        if (onButton) return; // let the focused control handle its own activation
         e.preventDefault();
         setFlipped((f) => !f);
-      } else if (flipped && ["1", "2", "3", "4"].includes(e.key)) {
-        rate(Number(e.key));
+      } else if (e.key === "ArrowLeft") {
+        go(pos - 1);
+      } else if (e.key === "ArrowRight") {
+        if (lookingBack) go(pos + 1);
+        else record(0);
+      } else if (flipped && !lookingBack && ["1", "2", "3", "4"].includes(e.key)) {
+        record(Number(e.key) as Answer);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [card, flipped, rate]);
+  }, [card, flipped, lookingBack, pos, go, record]);
 
   if (error && !queue) return <p className="text-coral">{error}</p>;
-  if (!queue) return <div className="h-80 animate-pulse rounded-[32px] bg-panel" aria-label="Loading cards" />;
+  if (!queue) return <div className="mx-auto h-96 max-w-2xl animate-pulse rounded-[32px] bg-panel" aria-label="Loading cards" />;
 
-  if (!card) {
-    const nothing = done.total === 0;
-    return (
-      <Panel className="py-12 text-center">
-        <div className="mx-auto grid size-16 place-items-center rounded-full bg-mint-soft text-mint">
-          <Check className="size-8" aria-hidden />
-        </div>
-        <h2 className="mt-4 text-2xl font-bold">{nothing ? "Nothing due right now" : "Session complete"}</h2>
-        <p className="mt-1 text-muted">
-          {nothing
-            ? "Your spaced-repetition schedule says you're up to date. Come back later, or cram everything now."
-            : `You reviewed ${done.total} card${done.total === 1 ? "" : "s"}${done.again ? `, and repeated ${done.again}` : ""}.${cram ? " Cram mode doesn't change your schedule." : ""}`}
-        </p>
-        <Button variant="outline" className="mt-6" onClick={() => load(true)}>
-          <RotateCcw className="size-4" aria-hidden /> Cram all cards
-        </Button>
-      </Panel>
-    );
-  }
+  const rated = answers.filter((a) => a > 0);
+  if (!card) return <SessionDone spaceId={spaceId} rated={rated} cram={cram} onCram={() => load(true)} empty={queue.length === 0} />;
 
+  // Progress counts distinct cards: "Again" and "Skip" re-queue a card but it's still one card.
+  const total = new Set(queue.map((c) => c.id)).size;
+  const finished = new Set(queue.slice(0, frontier).filter((_, i) => answers[i] >= 2).map((c) => c.id)).size;
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-3 flex items-center gap-3 text-sm text-muted">
-        <span className="font-semibold">
-          {Math.min(index + 1, queue.length)} / {queue.length}
+        <span className="font-semibold tabular-nums">
+          {finished} of {total} done
         </span>
-        <Progress value={(index / queue.length) * 100} className="flex-1" />
+        <Progress value={(finished / total) * 100} className="flex-1" />
         {cram && <Badge tone="amber">Cram mode</Badge>}
       </div>
+
       <div className="flip">
-        <div className={cn("flip-inner relative min-h-[320px]", flipped && "is-flipped")}>
+        <div className={cn("flip-inner relative min-h-[260px] sm:min-h-[340px]", flipped && "is-flipped")}>
           <button
             type="button"
             onClick={() => setFlipped(true)}
-            aria-label="Show answer"
-            className="flip-face absolute inset-0 flex flex-col rounded-[32px] bg-panel p-6 text-left shadow-soft sm:p-8"
+            aria-label="Flip card"
+            className="flip-face absolute inset-0 flex flex-col rounded-[32px] bg-panel p-6 text-left shadow-soft ring-1 ring-line transition hover:ring-violet/40 sm:p-8"
             aria-hidden={flipped}
             tabIndex={flipped ? -1 : 0}
           >
@@ -176,12 +191,19 @@ function Review({ spaceId, topic }: { spaceId: string; topic: string | null }) {
             <div className="flex flex-1 items-center py-6">
               <RichText text={card.type === "term" ? `**${card.front}**` : card.front} className="w-full text-xl leading-relaxed sm:text-2xl" />
             </div>
-            <span className="text-center text-sm text-muted">Tap or press Space to reveal</span>
+            <span className="text-center text-sm text-muted">Think of the answer, then tap to check</span>
           </button>
-          <div className="flip-face flip-back absolute inset-0 flex flex-col overflow-y-auto rounded-[32px] bg-ink p-6 text-on-ink shadow-soft sm:p-8" aria-hidden={!flipped}>
+          <div
+            className="flip-face flip-back absolute inset-0 flex flex-col overflow-y-auto rounded-[32px] bg-ink p-6 text-on-ink shadow-soft sm:p-8"
+            aria-hidden={!flipped}
+            onClick={(e) => {
+              if (!(e.target as HTMLElement).closest("a,button,summary,details")) setFlipped(false);
+            }}
+          >
             <CardMeta card={card} dark />
-            <div className="flex flex-1 items-center py-6">
-              <RichText text={card.back} className="w-full text-lg leading-relaxed sm:text-xl [&_pre]:bg-white/10 [&_pre]:border-white/10" />
+            <div className="flex flex-1 flex-col justify-center gap-3 py-6">
+              <p className="line-clamp-2 text-sm text-on-ink/60">{card.front.replace(/[*`#]/g, "")}</p>
+              <RichText text={card.back} className="w-full text-lg leading-relaxed sm:text-xl [&_pre]:border-white/10 [&_pre]:bg-white/10" />
             </div>
             <div className="[&_summary]:bg-white/10 [&_summary]:text-on-ink/80">
               <Sources sources={card.sources} general={card.isGeneral} />
@@ -189,25 +211,89 @@ function Review({ spaceId, topic }: { spaceId: string; topic: string | null }) {
           </div>
         </div>
       </div>
-      <div className="mt-5 grid grid-cols-4 gap-2" aria-hidden={!flipped}>
-        {RATINGS.map(({ r, label, cls }) => (
-          <button
-            key={r}
-            type="button"
-            disabled={!flipped}
-            onClick={() => rate(r)}
-            className={cn("flex flex-col items-center rounded-[20px] py-3 font-bold transition disabled:opacity-30", cls)}
-          >
-            {label}
-            <span className="text-xs font-medium opacity-80">
-              {cram ? `key ${r}` : card.intervals[r]}
-            </span>
-          </button>
-        ))}
+
+      <div className="mt-5 min-h-[76px]">
+        {lookingBack ? (
+          <p className="rounded-[20px] bg-panel px-5 py-4 text-center text-sm text-ink-soft shadow-soft" aria-live="polite">
+            {answer === 0 ? "You skipped this card. It comes back at the end." : <>You rated this <strong>{RATINGS[answer! - 1].label}</strong>.</>}
+          </p>
+        ) : flipped ? (
+          <div>
+            <p className="mb-2 text-center text-sm font-semibold text-ink-soft">How well did you know it?</p>
+            <div className="grid grid-cols-4 gap-2">
+              {RATINGS.map(({ r, label, cls }) => (
+                <button key={r} type="button" onClick={() => record(r)} className={cn("flex flex-col items-center rounded-[20px] py-3 font-bold transition", cls)}>
+                  {label}
+                  <span className="text-xs font-medium opacity-80">{cram ? `key ${r}` : card.intervals[r]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <Button size="lg" className="w-full" onClick={() => setFlipped(true)}>
+            Show answer
+          </Button>
+        )}
       </div>
-      <p className="mt-3 text-center text-xs text-muted">Keyboard: Space to flip, 1–4 to rate</p>
+
+      <div className="mt-4 flex items-center justify-between gap-2">
+        <Button variant="ghost" onClick={() => go(pos - 1)} disabled={pos === 0}>
+          <ChevronLeft className="size-4" aria-hidden /> Previous
+        </Button>
+        <p className="hidden text-xs text-muted sm:block">Space flips · 1–4 rates · ← → move</p>
+        {lookingBack ? (
+          <Button variant="ghost" onClick={() => go(pos + 1)}>
+            Next <ChevronRight className="size-4" aria-hidden />
+          </Button>
+        ) : (
+          <Button variant="ghost" onClick={() => record(0)}>
+            Skip <ChevronRight className="size-4" aria-hidden />
+          </Button>
+        )}
+      </div>
       {error && <p className="mt-2 text-center text-sm text-coral">{error}</p>}
     </div>
+  );
+}
+
+function SessionDone({ spaceId, rated, cram, onCram, empty }: { spaceId: string; rated: Answer[]; cram: boolean; onCram: () => void; empty: boolean }) {
+  const counts = [1, 2, 3, 4].map((r) => rated.filter((a) => a === r).length);
+  const nothing = rated.length === 0;
+  return (
+    <Panel className="mx-auto max-w-2xl py-10 text-center">
+      <div className="mx-auto grid size-16 place-items-center rounded-full bg-mint-soft text-mint">
+        <Check className="size-8" aria-hidden />
+      </div>
+      <h2 className="mt-4 text-2xl font-bold">{empty ? "Nothing due right now" : nothing ? "No cards rated" : "Session complete"}</h2>
+      <p className="mx-auto mt-1 max-w-md text-muted">
+        {empty
+          ? "You're up to date with your review schedule. Come back later, or go through every card now."
+          : nothing
+            ? "You skipped every card. Go through them again when you're ready."
+            : `You rated ${rated.length} card${rated.length === 1 ? "" : "s"}.${cram ? " Cram mode doesn't change your review schedule." : " PrepKit will bring each one back at the right time."}`}
+      </p>
+      {!nothing && (
+        <div className="mx-auto mt-6 grid max-w-sm grid-cols-4 gap-2">
+          {RATINGS.map(({ r, label }, i) => (
+            <div key={r} className="rounded-2xl bg-panel-soft py-2">
+              <p className="text-xl font-bold tabular-nums">{counts[i]}</p>
+              <p className="text-xs text-muted">{label}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="mt-7 flex flex-wrap justify-center gap-2">
+        <Button variant="outline" onClick={onCram}>
+          <RotateCcw className="size-4" aria-hidden /> Go through all cards
+        </Button>
+        <LinkButton href={`/prep/${spaceId}/quiz`} variant="soft">
+          Take a quiz
+        </LinkButton>
+        <LinkButton href={`/prep/${spaceId}`} variant="ghost">
+          Back to overview
+        </LinkButton>
+      </div>
+    </Panel>
   );
 }
 

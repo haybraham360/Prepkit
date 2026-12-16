@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronsRight, FileText, Layers, MessagesSquare, Sparkles } from "lucide-react";
-import { Orbits } from "@/components/orbits";
+import { HeroDeck } from "@/components/hero-deck";
 import { LinkButton, buttonClass } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { loadSamples } from "./actions";
@@ -29,8 +29,8 @@ export default function Landing() {
               Walk in ready.
             </h1>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-muted">
-              No sign-up. Drop in a job description, docs, lecture notes or a past paper. PrepKit breaks it down, builds flashcards and
-              quizzes, then interviews or examines you like the real thing — and shows you what a strong answer sounds like.
+              No sign-up. Drop in a job description, lecture notes or a past paper. PrepKit turns it into flashcards and quizzes, then interviews
+              you like the real thing and shows you what a strong answer sounds like.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
@@ -47,8 +47,8 @@ export default function Landing() {
               </form>
             </div>
           </div>
-          <div className="order-1 mx-auto w-[260px] sm:w-[360px] md:order-2 md:w-full md:max-w-[460px]">
-            <Orbits spin className="w-full drop-shadow-[0_30px_40px_rgba(123,97,255,0.25)]" />
+          <div className="order-1 mx-auto w-[300px] sm:w-[380px] md:order-2 md:w-full md:max-w-[460px]">
+            <HeroDeck />
           </div>
         </div>
       </section>

@@ -60,6 +60,21 @@ test("create a prep space and study with it", async ({ page }) => {
     const review = page.waitForResponse((r) => r.url().includes("/review") && r.request().method() === "POST");
     await good.click();
     expect((await review).ok()).toBe(true);
+    await expect(page.getByText(/^1 of \d+ done$/)).toBeVisible();
+
+    // skip, then step back through what you've done
+    await page.getByRole("button", { name: "Skip" }).click();
+    await page.getByRole("button", { name: "Previous" }).click();
+    await expect(page.getByText("You skipped this card. It comes back at the end.")).toBeVisible();
+    await page.getByRole("button", { name: "Previous" }).click();
+    await expect(page.getByText(/You rated this Good/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Previous" })).toBeDisabled();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    // back at the live card: you can answer again
+    await expect(page.getByRole("button", { name: "Show answer" })).toBeVisible();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByText("You skipped this card. It comes back at the end.")).toBeVisible();
   });
 
   await test.step("take a quiz to the results screen", async () => {

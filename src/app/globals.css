@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #efebfc;
+  --bg-deep: #ddd3fb;
+  --panel: #ffffff;
+  --panel-soft: #f6f3ff;
+  --ink: #1b1240;
+  --ink-soft: #3a3160;
+  --muted: #6e6890;
+  --line: #e6e0f8;
+  --violet: #7b61ff;
+  --violet-soft: #ebe5ff;
+  --coral: #ef7b7b;
+  --coral-soft: #fde8e8;
+  --sky: #5ab8e0;
+  --sky-soft: #e2f4fb;
+  --mint: #43b88c;
+  --mint-soft: #ddf5ea;
+  --amber: #f2b93b;
+  --amber-soft: #fdf1d6;
+  --on-ink: #ffffff;
+  --shadow: 0 1px 2px rgb(27 18 64 / 0.04), 0 8px 24px -12px rgb(27 18 64 / 0.18);
+}
+
+.dark {
+  --bg: #120d26;
+  --bg-deep: #1d1440;
+  --panel: #1c1636;
+  --panel-soft: #241d44;
+  --ink: #f1edff;
+  --ink-soft: #cfc8ee;
+  --muted: #9c95bf;
+  --line: #2f2756;
+  --violet: #9b86ff;
+  --violet-soft: #2c2358;
+  --coral-soft: #3a1f2c;
+  --sky-soft: #15324a;
+  --mint-soft: #173a30;
+  --amber-soft: #3a2f17;
+  --on-ink: #1b1240;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px -14px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-deep: var(--bg-deep);
+  --color-panel: var(--panel);
+  --color-panel-soft: var(--panel-soft);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-coral: var(--coral);
+  --color-coral-soft: var(--coral-soft);
+  --color-sky: var(--sky);
+  --color-sky-soft: var(--sky-soft);
+  --color-mint: var(--mint);
+  --color-mint-soft: var(--mint-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-on-ink: var(--on-ink);
+  --font-sans: var(--font-urbanist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --shadow-soft: var(--shadow);
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, var(--bg-deep), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, var(--bg-deep), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+  font-feature-settings: "ss01", "cv11";
+}
+
+:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--violet);
+  color: white;
+}
+
+/* Long-form generated text */
+.prose-study {
+  line-height: 1.65;
+  max-width: 72ch;
+}
+.prose-study p + p {
+  margin-top: 0.75em;
+}
+.prose-study pre {
+  background: var(--panel-soft);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  margin: 0.6rem 0;
+}
+.prose-study code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+.prose-study :not(pre) > code {
+  background: var(--violet-soft);
+  border-radius: 6px;
+  padding: 0.1em 0.35em;
+}
+
+/* Flashcard flip */
+.flip {
+  perspective: 1600px;
+}
+.flip-inner {
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-style: preserve-3d;
+}
+.flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+.flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip-back {
+  transform: rotateY(180deg);
+}
+
+/* The iridescent rings: the one showpiece motion on the landing page */
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.orbit-spin {
+  animation: orbit 40s linear infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-spin {
+    animation: none;
+  }
+  .flip-inner {
+    transition: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}

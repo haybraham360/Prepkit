@@ -1,5 +1,7 @@
 # PrepKit
 
+[![CI](https://github.com/haybraham360/Prepkit/actions/workflows/ci.yml/badge.svg)](https://github.com/haybraham360/Prepkit/actions/workflows/ci.yml)
+
 Turn your notes into a study kit for an interview or exam. Upload PDFs, Word docs, text or Markdown (or paste notes), and PrepKit builds topic breakdowns, flashcards with spaced repetition (FSRS), quizzes, and a mock interviewer or examiner that grades your answers.
 
 ## Running it

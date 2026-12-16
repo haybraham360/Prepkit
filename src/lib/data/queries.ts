@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import type { TopicMaterial } from "@/lib/ai/types";
 import { PACK_TYPE } from "@/lib/kit/pipeline";
@@ -203,7 +203,7 @@ export async function userActivity(userId: string) {
     db
       .select({ n: count() })
       .from(schema.cardReviews)
-      .where(and(eq(schema.cardReviews.userId, userId), sql`${schema.cardReviews.reviewedAt} >= ${since}`)),
+      .where(and(eq(schema.cardReviews.userId, userId), gte(schema.cardReviews.reviewedAt, since))),
     db
       .select({ n: count() })
       .from(schema.quizzes)

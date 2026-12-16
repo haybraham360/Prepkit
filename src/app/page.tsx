@@ -5,16 +5,18 @@ import { LinkButton, buttonClass } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { loadSamples } from "./actions";
 import { Logo } from "@/components/logo";
+import { getCurrentUser } from "@/lib/auth/session";
 
-export default function Landing() {
+export default async function Landing() {
+  const user = await getCurrentUser();
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
       <header className="flex items-center justify-between py-5">
         <Logo />
         <nav className="flex items-center gap-2">
           <ThemeToggle />
-          <LinkButton href="/dashboard" size="sm">
-            Open my workspace
+          <LinkButton href={user ? "/dashboard" : "/login"} size="sm">
+            {user ? "Open my Prep Spaces" : "Sign in"}
           </LinkButton>
         </nav>
       </header>
@@ -29,7 +31,7 @@ export default function Landing() {
               Walk in ready.
             </h1>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-muted">
-              No sign-up. Drop in a job description, lecture notes or a past paper. PrepKit turns it into flashcards and quizzes, then interviews
+              Sign in with Google, drop in a job description, lecture notes or a past paper. PrepKit turns it into flashcards and quizzes, then interviews
               you like the real thing and shows you what a strong answer sounds like.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">

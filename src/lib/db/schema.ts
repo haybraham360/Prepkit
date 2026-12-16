@@ -14,10 +14,15 @@ import {
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
-/** An anonymous workspace (one per browser). There are no accounts or passwords. */
+/** A PrepKit account. Sign-in is with Google only; no passwords are stored. */
 export const users = pgTable("users", {
   id: id(),
   name: text("name").notNull().default(""),
+  // Set once the person signs in with Google. Users without one are leftover guest
+  // workspaces from before accounts existed; signing in moves their data over.
+  email: text("email").unique(),
+  googleId: text("google_id").unique(),
+  image: text("image"),
   createdAt: createdAt(),
 });
 
@@ -29,23 +34,6 @@ export const sessions = pgTable("sessions", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: createdAt(),
 });
-
-/**
- * One-time codes for opening this workspace in another browser. Only a hash of the code is
- * stored; a code is deleted the moment it is redeemed, and expires after a few minutes.
- */
-export const transferCodes = pgTable(
-  "transfer_codes",
-  {
-    id: text("id").primaryKey(), // sha256 of the normalised code
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    createdAt: createdAt(),
-  },
-  (t) => [index("transfer_codes_user_idx").on(t.userId)],
-);
 
 export type GoalType = "interview" | "exam" | "general";
 

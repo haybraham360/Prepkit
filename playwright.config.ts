@@ -19,6 +19,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     timeout: 300_000,
     reuseExistingServer: false,
-    env: { AI_MODE: "offline", DATA_DIR: ".data-e2e" },
+    // AUTH_TEST_LOGIN turns on the email-only sign-in so tests don't need a Google account.
+    env: { AI_MODE: "offline", DATA_DIR: ".data-e2e", AUTH_TEST_LOGIN: "1" },
   },
 });

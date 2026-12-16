@@ -7,8 +7,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/lib/db";
 import { cookies } from "next/headers";
-import { requireUser, WORKSPACE_COOKIE, workspaceCookieOptions } from "@/lib/auth/session";
-import { createTransferCode, redeemTransferCode } from "@/lib/auth/transfer";
+import { deleteSession, requireUser, WORKSPACE_COOKIE } from "@/lib/auth/session";
 import { addSampleSpaces } from "@/lib/seed";
 import { runBuildKit } from "@/lib/kit/pipeline";
 import { deleteUpload } from "@/lib/storage";
@@ -49,23 +48,11 @@ export async function clearWorkspace() {
   redirect("/dashboard");
 }
 
-// ---- workspace transfer (see src/lib/auth/transfer.ts) ----
 
-/** A one-time code that opens this workspace in another browser. */
-export async function createTransferCodeAction(): Promise<{ code: string; expiresAt: string }> {
-  const user = await requireUser();
-  const { code, expiresAt } = await createTransferCode(user.id);
-  return { code, expiresAt: expiresAt.toISOString() };
-}
-
-export type RedeemState = { error: string | null };
-
-/** Switch this browser to the workspace a code belongs to. */
-export async function redeemTransferCodeAction(_prev: RedeemState, form: FormData): Promise<RedeemState> {
+export async function signOut() {
   const store = await cookies();
-  const result = await redeemTransferCode(String(form.get("code") ?? ""), store.get(WORKSPACE_COOKIE)?.value ?? null);
-  if (!result.ok) return { error: result.error };
-  store.set(WORKSPACE_COOKIE, result.token, workspaceCookieOptions);
-  revalidatePath("/", "layout");
-  redirect("/dashboard");
+  const token = store.get(WORKSPACE_COOKIE)?.value;
+  if (token) await deleteSession(token);
+  store.delete(WORKSPACE_COOKIE);
+  redirect("/login");
 }

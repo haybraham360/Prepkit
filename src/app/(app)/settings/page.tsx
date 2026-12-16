@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/session";
 import { aiEnabled, env } from "@/lib/env";
-import { clearWorkspace, loadSamples, updateName } from "@/app/actions";
+import { clearWorkspace, loadSamples, signOut, updateName } from "@/app/actions";
 import { Badge, Button, Field, Input, PageTitle, Panel } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ConfirmButton } from "@/components/confirm-button";
-import { JoinWorkspace, ShareWorkspace } from "@/components/workspace-transfer";
-import { spaceCount } from "@/lib/auth/transfer";
+import { Avatar } from "@/components/app-nav";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const user = await requireUser();
   const ai = aiEnabled();
-  const spaces = await spaceCount(user.id);
   return (
     <>
       <PageTitle title="Settings" />
@@ -55,20 +53,28 @@ export default async function SettingsPage() {
           )}
         </Panel>
 
-        <ShareWorkspace />
-        <JoinWorkspace spaceCount={spaces} />
-
         <Panel>
-          <h2 className="text-lg font-bold">Your workspace</h2>
-          <p className="mt-1 text-sm leading-relaxed text-muted">
-            There&apos;s no account: your Prep Spaces are tied to this browser. Clearing this site&apos;s cookies starts a fresh workspace, so use
-            “Open on another device” above to keep a second copy.
+          <h2 className="text-lg font-bold">Your account</h2>
+          <div className="mt-3 flex items-center gap-3">
+            <Avatar name={user.name || user.email} image={user.image} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold">{user.name || user.email.split("@")[0]}</p>
+              <p className="truncate text-sm text-muted">Signed in as {user.email}</p>
+            </div>
+            <form action={signOut}>
+              <Button variant="outline" size="sm">
+                Sign out
+              </Button>
+            </form>
+          </div>
+          <p className="mt-4 text-sm leading-relaxed text-muted">
+            Your Prep Spaces and documents are private to this account. Sign in with the same Google account on any device to pick up where you left off.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <form action={loadSamples}>
               <Button variant="soft">Add sample spaces</Button>
             </form>
-            <ConfirmButton action={clearWorkspace} label="Delete all my data" confirm="Delete every Prep Space, card and session in this workspace? This can't be undone." />
+            <ConfirmButton action={clearWorkspace} label="Delete all my data" confirm="Delete every Prep Space, card and session in your account? This can't be undone." />
           </div>
         </Panel>
       </div>

@@ -36,7 +36,7 @@ export default async function Dashboard() {
         <div className="flex items-center gap-2 lg:hidden">
           <ThemeToggle />
           <Link href="/settings" aria-label="Settings">
-            <Avatar name={user.name || "You"} className="size-11" />
+            <Avatar name={user.name || user.email} image={user.image} className="size-11" />
           </Link>
         </div>
       </header>

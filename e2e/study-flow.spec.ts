@@ -21,14 +21,25 @@ The event loop processes the call stack, then microtasks such as promises, then 
 **Promise** — an object representing a value that may be available now, later or never.
 Hoisting moves declarations to the top of their scope before code runs.`;
 
-async function createSpace(page: Page) {
+let counter = 0;
+const uniqueEmail = (name: string) => `${name}-${Date.now()}-${counter++}@example.com`;
+
+/** Sign in with the test-only email form (enabled by AUTH_TEST_LOGIN in playwright.config.ts). */
+async function signIn(page: Page, email: string, next = "/dashboard") {
+  await page.goto(`/login?next=${encodeURIComponent(next)}`);
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL((u) => u.pathname === next);
+}
+
+async function createSpace(page: Page, title = "Frontend notes") {
   await page.goto("/prep/new");
   await page.getByRole("button", { name: /Interview/ }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Role").fill("Frontend Developer");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("tab", { name: "Paste text" }).click();
-  await page.getByPlaceholder(/Title/).fill("Frontend notes");
+  await page.getByPlaceholder(/Title/).fill(title);
   await page.getByPlaceholder(/Paste a job description/).fill(NOTES);
   await page.getByRole("button", { name: "Build my study kit" }).click();
 
@@ -44,6 +55,7 @@ test("create a prep space and study with it", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
 
+  await signIn(page, uniqueEmail("learner"));
   const id = await createSpace(page);
 
   await test.step("learn page shows the topics from the notes", async () => {
@@ -121,64 +133,39 @@ test("create a prep space and study with it", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("workspaces are private to each browser", async ({ page, browser }) => {
-  const id = await createSpace(page);
-  const other = await browser.newContext();
-  const stranger = await other.newPage();
-  const res = await stranger.goto(`/prep/${id}/learn`);
-  expect(res?.status()).toBe(404);
-  expect((await stranger.request.get(`/api/prep/${id}/flashcards/due`)).status()).toBe(404);
-  expect((await stranger.request.delete(`/api/prep/${id}`)).status()).toBe(404);
-  await other.close();
+test("signed-out visitors are asked to sign in, then sent where they were going", async ({ page }) => {
+  await page.goto("/schedule");
+  await expect(page).toHaveURL(/\/login\?next=%2Fschedule/);
+  await expect(page.getByRole("heading", { name: "Sign in to PrepKit" })).toBeVisible();
+  expect((await page.request.get("/api/prep/00000000-0000-0000-0000-000000000000/flashcards/due")).status()).toBe(401);
 
-  // the owner still has it
-  expect((await page.request.get(`/api/prep/${id}/flashcards/due`)).ok()).toBe(true);
+  await page.getByLabel("Email").fill(uniqueEmail("returning"));
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/schedule$/);
 });
 
-test("open a workspace on another device with a one-time code", async ({ page, browser }) => {
-  // laptop: has a prep space, asks for a code
-  await page.goto("/prep/new");
-  await page.getByRole("button", { name: /General study/ }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByLabel("Name this Prep Space").fill("Transfer me");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("tab", { name: "Paste text" }).click();
-  await page.getByPlaceholder(/Paste a job description/).fill(NOTES);
-  await page.getByRole("button", { name: "Build my study kit" }).click();
-  await page.waitForURL(/\/prep\/[0-9a-f-]{36}$/);
+test("two people on the same computer each see only their own Prep Spaces", async ({ page }) => {
+  const amaka = uniqueEmail("amaka");
+  const tobi = uniqueEmail("tobi");
 
-  await page.goto("/settings");
-  await page.getByRole("button", { name: "Get a code" }).click();
-  const code = (await page.getByLabel("Transfer code").textContent())!.trim();
-  expect(code).toMatch(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
-
-  // phone: a fresh browser with its own empty workspace
-  const ctx = await browser.newContext();
-  const phone = await ctx.newPage();
-  await phone.goto("/dashboard");
-  await expect(phone.getByText("Transfer me")).toHaveCount(0);
-
-  await phone.goto("/settings");
-  await phone.getByLabel("Code").fill("WRNG-2345");
-  await phone.getByRole("button", { name: "Open workspace" }).click();
-  await expect(phone.getByText(/wrong or has expired/)).toBeVisible();
-
-  await phone.getByLabel("Code").fill(code.toLowerCase());
-  await phone.getByRole("button", { name: "Open workspace" }).click();
-  await phone.waitForURL(/\/dashboard$/);
-  await expect(phone.getByText("Transfer me").first()).toBeVisible();
-
-  // the code is spent
-  const ctx2 = await browser.newContext();
-  const third = await ctx2.newPage();
-  await third.goto("/settings");
-  await third.getByLabel("Code").fill(code);
-  await third.getByRole("button", { name: "Open workspace" }).click();
-  await expect(third.getByText(/wrong or has expired/)).toBeVisible();
-
-  // and the laptop still has its workspace
+  await signIn(page, amaka);
+  const amakasSpace = await createSpace(page, "Amaka's biology notes");
+  const card = page.locator(`a[href="/prep/${amakasSpace}"]`);
   await page.goto("/dashboard");
-  await expect(page.getByText("Transfer me").first()).toBeVisible();
-  await ctx.close();
-  await ctx2.close();
+  await expect(card.first()).toBeVisible();
+
+  // Amaka signs out; Tobi signs in on the same browser
+  await page.getByRole("button", { name: "Sign out" }).first().click();
+  await expect(page).toHaveURL(/\/login/);
+  await signIn(page, tobi);
+  await expect(page.getByRole("heading", { name: /Hello/ })).toBeVisible();
+  await expect(card).toHaveCount(0);
+  expect((await page.goto(`/prep/${amakasSpace}/learn`))?.status()).toBe(404);
+  expect((await page.request.get(`/api/prep/${amakasSpace}/flashcards/due`)).status()).toBe(404);
+  expect((await page.request.delete(`/api/prep/${amakasSpace}`)).status()).toBe(404);
+
+  // Amaka comes back and everything is still hers
+  await page.getByRole("button", { name: "Sign out" }).first().click();
+  await signIn(page, amaka);
+  expect((await page.request.get(`/api/prep/${amakasSpace}/flashcards/due`)).ok()).toBe(true);
 });

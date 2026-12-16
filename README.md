@@ -11,7 +11,17 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. No account or setup is needed: each browser gets its own private workspace through a cookie, and data lives in an embedded Postgres (PGlite) under `.data/`. To use the same workspace in another browser, go to Settings → “Open on another device” and enter the one-time code on the other browser.
+Open http://localhost:3000 and sign in. Locally, the sign-in page also offers a development sign-in that takes any email (each email is its own account), so you can try PrepKit before setting up Google. Data lives in an embedded Postgres (PGlite) under `.data/`.
+
+## Google sign-in
+
+Everyone signs in with Google; each account sees only its own Prep Spaces and documents. No passwords are stored.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/apis/credentials), create an **OAuth client ID** of type **Web application**.
+2. Add the redirect URI `http://localhost:3000/api/auth/google/callback` (and `https://<your-domain>/api/auth/google/callback` for production).
+3. Put the client ID and secret in `.env.local` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then restart.
+
+The development sign-in is switched off in production builds.
 
 ## Configuration
 
@@ -27,6 +37,9 @@ Everything is optional. Put values in `.env.local`.
 | `DATABASE_URL` | (none) | Use a hosted Postgres (Neon, Supabase, …) instead of PGlite. Migrations run on startup. |
 | `DATA_DIR` | `.data` | Where PGlite and uploaded files are stored. |
 | `MAX_UPLOAD_MB` | `15` | Per-file upload limit. |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | (none) | Google sign-in credentials (see above). |
+| `APP_URL` | request origin | Public URL used for the Google redirect, e.g. behind a proxy. |
+| `AUTH_TEST_LOGIN` | `0` | `1` enables the email-only sign-in in a production build. For automated tests only. |
 
 ## Testing
 

@@ -31,6 +31,12 @@ async function init(): Promise<DB> {
   const dir = path.resolve(process.cwd(), env.DATA_DIR, "pg");
   fs.mkdirSync(dir, { recursive: true });
   const client = await PGlite.create(dir);
+  // PGlite runs inside this process; being killed mid-write can damage its files. Close it
+  // cleanly when the server is asked to stop (Ctrl+C, a deploy, a container stop).
+  const close = (signal: NodeJS.Signals) => {
+    client.close().finally(() => process.kill(process.pid, signal));
+  };
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, close);
   const db = drizzlePglite(client, { schema });
   await migratePglite(db, { migrationsFolder });
   return db;

@@ -10,6 +10,13 @@ const schema = z.object({
   DATABASE_URL: z.string().optional(),
   DATA_DIR: z.string().default(".data"), // relative to the project, or an absolute path
   MAX_UPLOAD_MB: z.coerce.number().positive().default(15),
+  // Google sign-in (https://console.cloud.google.com/apis/credentials → OAuth client ID, "Web application").
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  // Public URL of the app, used for the Google redirect. Defaults to the request's own origin.
+  APP_URL: z.string().url().optional(),
+  // "1" enables the email-only test sign-in outside development (automated tests only, never in production use).
+  AUTH_TEST_LOGIN: z.enum(["0", "1"]).default("0"),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -24,4 +31,13 @@ export const env = parsed.data;
 
 export function aiEnabled() {
   return env.AI_MODE !== "offline" && !!env.ANTHROPIC_API_KEY;
+}
+
+export function googleAuthEnabled() {
+  return !!env.GOOGLE_CLIENT_ID && !!env.GOOGLE_CLIENT_SECRET;
+}
+
+/** Email-only sign-in without Google: for local development and automated tests. */
+export function devLoginEnabled() {
+  return process.env.NODE_ENV === "development" || env.AUTH_TEST_LOGIN === "1";
 }

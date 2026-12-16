@@ -15,6 +15,13 @@
       "when": 1797428769346,
       "tag": "0001_transfer_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797430963659,
+      "tag": "0002_google_accounts",
+      "breakpoints": true
     }
   ]
 }

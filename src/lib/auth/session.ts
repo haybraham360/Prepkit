@@ -1,13 +1,15 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { cache } from "react";
-import { eq } from "drizzle-orm";
+import { and, eq, gt, isNotNull } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 
 /**
- * Anonymous workspaces — there are no sign-ups. The proxy gives each browser a random
- * workspace cookie; the first time we see a token we create a guest user for it.
- * Only a hash of the token is stored.
+ * Sessions. Signing in with Google creates a random token; the browser keeps it in an
+ * httpOnly cookie and the database stores only its SHA-256 hash. A session counts only when
+ * it belongs to a signed-in account (a user with an email). Older guest sessions from before
+ * accounts existed are recognised just long enough to move their data into the account.
  */
 export const WORKSPACE_COOKIE = "prepkit_workspace";
 
@@ -15,7 +17,6 @@ export const hashToken = (token: string) => createHash("sha256").update(token).d
 
 export const WORKSPACE_MAX_AGE = 60 * 60 * 24 * 400;
 
-/** Cookie settings shared by the proxy (first visit) and workspace transfer. */
 export const workspaceCookieOptions = {
   httpOnly: true,
   sameSite: "lax" as const,
@@ -24,42 +25,40 @@ export const workspaceCookieOptions = {
   maxAge: WORKSPACE_MAX_AGE,
 };
 
-/** A fresh random workspace token (the cookie value). */
 export function newWorkspaceToken() {
   return randomBytes(32).toString("base64url");
 }
 
-async function userForToken(token: string) {
+/** Create a session for a user; returns the cookie token. */
+export async function createSession(userId: string) {
   const db = await getDb();
-  const id = hashToken(token);
-  const find = () =>
-    db
-      .select({ id: schema.users.id, name: schema.users.name })
-      .from(schema.sessions)
-      .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
-      .where(eq(schema.sessions.id, id))
-      .limit(1);
-  const [found] = await find();
-  if (found) return found;
-
-  // First visit with this token: create the guest workspace (race-safe on the session id).
-  const [user] = await db
-    .insert(schema.users)
-    .values({})
-    .returning();
-  if (user) {
-    const [s] = await db
-      .insert(schema.sessions)
-      .values({ id, userId: user.id, expiresAt: new Date(Date.now() + WORKSPACE_MAX_AGE * 1000) })
-      .onConflictDoNothing()
-      .returning();
-    if (!s) await db.delete(schema.users).where(eq(schema.users.id, user.id));
-  }
-  const [created] = await find();
-  return created ?? null;
+  const token = newWorkspaceToken();
+  await db.insert(schema.sessions).values({
+    id: hashToken(token),
+    userId,
+    expiresAt: new Date(Date.now() + WORKSPACE_MAX_AGE * 1000),
+  });
+  return token;
 }
 
-/** The current browser's workspace user. Cached per request. */
+export async function deleteSession(token: string) {
+  const db = await getDb();
+  await db.delete(schema.sessions).where(eq(schema.sessions.id, hashToken(token)));
+}
+
+/** The signed-in account for a cookie token, or null (no session, expired, or a guest). */
+export async function userForToken(token: string) {
+  const db = await getDb();
+  const [found] = await db
+    .select({ id: schema.users.id, name: schema.users.name, email: schema.users.email, image: schema.users.image })
+    .from(schema.sessions)
+    .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
+    .where(and(eq(schema.sessions.id, hashToken(token)), gt(schema.sessions.expiresAt, new Date()), isNotNull(schema.users.email)))
+    .limit(1);
+  return found ? { ...found, email: found.email! } : null;
+}
+
+/** The current browser's signed-in account. Cached per request. */
 export const getCurrentUser = cache(async () => {
   const store = await cookies();
   const token = store.get(WORKSPACE_COOKIE)?.value;
@@ -78,16 +77,16 @@ export class HttpError extends Error {
   }
 }
 
-/** For pages. The proxy guarantees the cookie, so this only fails if cookies are blocked. */
+/** For pages and server actions: sends signed-out visitors to the sign-in page. */
 export async function requireUser(): Promise<SessionUser> {
   const user = await getCurrentUser();
-  if (!user) throw new Error("PrepKit needs cookies enabled to keep your workspace in this browser.");
+  if (!user) redirect("/login");
   return user;
 }
 
 /** For route handlers. */
 export async function requireApiUser(): Promise<SessionUser> {
   const user = await getCurrentUser();
-  if (!user) throw new HttpError(401, "Cookies are required to keep your workspace. Enable them and reload.");
+  if (!user) throw new HttpError(401, "Sign in to continue.");
   return user;
 }

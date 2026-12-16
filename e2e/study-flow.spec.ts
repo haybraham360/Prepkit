@@ -55,7 +55,6 @@ test("create a prep space and study with it", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
 
-  await signIn(page, uniqueEmail("learner"));
   const id = await createSpace(page);
 
   await test.step("learn page shows the topics from the notes", async () => {
@@ -133,39 +132,49 @@ test("create a prep space and study with it", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("signed-out visitors are asked to sign in, then sent where they were going", async ({ page }) => {
-  await page.goto("/schedule");
-  await expect(page).toHaveURL(/\/login\?next=%2Fschedule/);
-  await expect(page.getByRole("heading", { name: "Sign in to PrepKit" })).toBeVisible();
-  expect((await page.request.get("/api/prep/00000000-0000-0000-0000-000000000000/flashcards/due")).status()).toBe(401);
+test("a new visitor goes straight in, and signing in later keeps their Prep Spaces", async ({ page, request }) => {
+  // No sign-in screen: the dashboard opens with an empty, private space for this browser.
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByText("Private to this browser").first()).toBeVisible();
+  // A client with no cookie at all (not a browser) gets nothing.
+  expect((await request.get("/api/prep/00000000-0000-0000-0000-000000000000/flashcards/due")).status()).toBe(401);
 
-  await page.getByLabel("Email").fill(uniqueEmail("returning"));
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/schedule$/);
+  const id = await createSpace(page, "Made before signing in");
+  await signIn(page, uniqueEmail("later"), "/dashboard");
+  await expect(page.locator(`a[href="/prep/${id}"]`).first()).toBeVisible();
 });
 
-test("two people on the same computer each see only their own Prep Spaces", async ({ page }) => {
+test("two people on different browsers each see only their own Prep Spaces", async ({ browser }) => {
+  const amaka = await (await browser.newContext()).newPage();
+  const tobi = await (await browser.newContext()).newPage();
+
+  const amakasSpace = await createSpace(amaka, "Amaka's biology notes");
+  await amaka.goto("/dashboard");
+  await expect(amaka.locator(`a[href="/prep/${amakasSpace}"]`).first()).toBeVisible();
+
+  await tobi.goto("/dashboard");
+  await expect(tobi.getByRole("heading", { name: /Hello/ })).toBeVisible();
+  await expect(tobi.locator(`a[href="/prep/${amakasSpace}"]`)).toHaveCount(0);
+  expect((await tobi.goto(`/prep/${amakasSpace}/learn`))?.status()).toBe(404);
+  expect((await tobi.request.get(`/api/prep/${amakasSpace}/flashcards/due`)).status()).toBe(404);
+  expect((await tobi.request.delete(`/api/prep/${amakasSpace}`)).status()).toBe(404);
+
+  // Amaka's space is untouched
+  expect((await amaka.request.get(`/api/prep/${amakasSpace}/flashcards/due`)).ok()).toBe(true);
+});
+
+test("someone signed in on a shared computer can sign out without leaving their spaces behind", async ({ page }) => {
   const amaka = uniqueEmail("amaka");
-  const tobi = uniqueEmail("tobi");
-
   await signIn(page, amaka);
-  const amakasSpace = await createSpace(page, "Amaka's biology notes");
-  const card = page.locator(`a[href="/prep/${amakasSpace}"]`);
+  const id = await createSpace(page, "Amaka's chemistry notes");
+
   await page.goto("/dashboard");
-  await expect(card.first()).toBeVisible();
-
-  // Amaka signs out; Tobi signs in on the same browser
   await page.getByRole("button", { name: "Sign out" }).first().click();
-  await expect(page).toHaveURL(/\/login/);
-  await signIn(page, tobi);
-  await expect(page.getByRole("heading", { name: /Hello/ })).toBeVisible();
-  await expect(card).toHaveCount(0);
-  expect((await page.goto(`/prep/${amakasSpace}/learn`))?.status()).toBe(404);
-  expect((await page.request.get(`/api/prep/${amakasSpace}/flashcards/due`)).status()).toBe(404);
-  expect((await page.request.delete(`/api/prep/${amakasSpace}`)).status()).toBe(404);
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/dashboard");
+  await expect(page.locator(`a[href="/prep/${id}"]`)).toHaveCount(0);
 
-  // Amaka comes back and everything is still hers
-  await page.getByRole("button", { name: "Sign out" }).first().click();
   await signIn(page, amaka);
-  expect((await page.request.get(`/api/prep/${amakasSpace}/flashcards/due`)).ok()).toBe(true);
+  await expect(page.locator(`a[href="/prep/${id}"]`).first()).toBeVisible();
 });

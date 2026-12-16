@@ -15,8 +15,8 @@ export default async function Landing() {
         <Logo />
         <nav className="flex items-center gap-2">
           <ThemeToggle />
-          <LinkButton href={user ? "/dashboard" : "/login"} size="sm">
-            {user ? "Open my Prep Spaces" : "Sign in"}
+          <LinkButton href="/dashboard" size="sm">
+            {user ? "Open my Prep Spaces" : "Get started"}
           </LinkButton>
         </nav>
       </header>
@@ -31,8 +31,8 @@ export default async function Landing() {
               Walk in ready.
             </h1>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-muted">
-              Sign in with Google, drop in a job description, lecture notes or a past paper. PrepKit turns it into flashcards and quizzes, then interviews
-              you like the real thing and shows you what a strong answer sounds like.
+              Drop in a job description, lecture notes or a past paper. PrepKit turns it into flashcards and quizzes, then interviews you like the real
+              thing and shows you what a strong answer sounds like. No sign-up: what you add stays private to your browser.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link

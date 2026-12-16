@@ -54,5 +54,5 @@ export async function signOut() {
   const token = store.get(WORKSPACE_COOKIE)?.value;
   if (token) await deleteSession(token);
   store.delete(WORKSPACE_COOKIE);
-  redirect("/login");
+  redirect("/");
 }

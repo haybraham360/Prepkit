@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/session";
-import { aiEnabled, env } from "@/lib/env";
+import { aiEnabled, env, googleAuthEnabled } from "@/lib/env";
 import { clearWorkspace, loadSamples, signOut, updateName } from "@/app/actions";
-import { Badge, Button, Field, Input, PageTitle, Panel } from "@/components/ui";
+import { Badge, Button, Field, Input, LinkButton, PageTitle, Panel } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Avatar } from "@/components/app-nav";
+import { displayName } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -54,21 +55,32 @@ export default async function SettingsPage() {
         </Panel>
 
         <Panel>
-          <h2 className="text-lg font-bold">Your account</h2>
+          <h2 className="text-lg font-bold">Your space</h2>
           <div className="mt-3 flex items-center gap-3">
-            <Avatar name={user.name || user.email} image={user.image} />
+            <Avatar name={displayName(user)} image={user.image} />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{user.name || user.email.split("@")[0]}</p>
-              <p className="truncate text-sm text-muted">Signed in as {user.email}</p>
+              <p className="truncate font-semibold">{displayName(user)}</p>
+              <p className="truncate text-sm text-muted">{user.email ? `Signed in as ${user.email}` : "Private to this browser"}</p>
             </div>
-            <form action={signOut}>
-              <Button variant="outline" size="sm">
-                Sign out
-              </Button>
-            </form>
+            {user.email ? (
+              <form action={signOut}>
+                <Button variant="outline" size="sm">
+                  Sign out
+                </Button>
+              </form>
+            ) : (
+              googleAuthEnabled() && (
+                <LinkButton href="/login?next=/settings" variant="outline" size="sm">
+                  Sign in with Google
+                </LinkButton>
+              )
+            )}
           </div>
           <p className="mt-4 text-sm leading-relaxed text-muted">
-            Your Prep Spaces and documents are private to this account. Sign in with the same Google account on any device to pick up where you left off.
+            {user.email
+              ? "Your Prep Spaces and documents are private to this account. Sign in with the same Google account on any device to pick up where you left off."
+              : "Your Prep Spaces and documents are private: only this browser can open them, and nobody else sees them. They stay here as long as you keep using this browser and don't clear its cookies or site data."}
+            {!user.email && googleAuthEnabled() && " To open them on another device too, sign in with Google and they move into your account."}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <form action={loadSamples}>

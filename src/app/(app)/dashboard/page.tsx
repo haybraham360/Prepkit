@@ -9,6 +9,7 @@ import { SpaceCard } from "@/components/space-card";
 import { PlanTimeline, WeekStrip, isoDay } from "@/components/schedule";
 import { GlassRing } from "@/components/glass-ring";
 import { Avatar } from "@/components/app-nav";
+import { displayName } from "@/lib/utils";
 import { LinkButton, SectionTitle, buttonClass } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { loadSamples } from "@/app/actions";
@@ -36,7 +37,7 @@ export default async function Dashboard() {
         <div className="flex items-center gap-2 lg:hidden">
           <ThemeToggle />
           <Link href="/settings" aria-label="Settings">
-            <Avatar name={user.name || user.email} image={user.image} className="size-11" />
+            <Avatar name={displayName(user)} image={user.image} className="size-11" />
           </Link>
         </div>
       </header>

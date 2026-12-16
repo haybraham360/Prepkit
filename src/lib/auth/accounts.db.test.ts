@@ -9,7 +9,7 @@ process.env.AI_MODE = "offline";
 
 const { eq } = await import("drizzle-orm");
 const { getDb, schema } = await import("@/lib/db");
-const { createSession, userForToken } = await import("./session");
+const { createGuestForToken, createSession, isWorkspaceToken, newWorkspaceToken, userForToken } = await import("./session");
 const { devIdentity, signIn } = await import("./accounts");
 
 afterAll(() => fs.rmSync(dataDir, { recursive: true, force: true }));
@@ -47,7 +47,7 @@ describe("signIn", () => {
     const [guest] = await db.insert(schema.users).values({}).returning();
     await db.insert(schema.prepSpaces).values({ userId: guest.id, title: "Made before accounts", goalType: "general" });
     const guestToken = await createSession(guest.id);
-    expect(await userForToken(guestToken)).toBeNull(); // guests can't use the app any more
+    expect(await userForToken(guestToken)).toMatchObject({ id: guest.id, email: null });
 
     const r = await signIn(google("chidi"), guestToken);
     expect(await spacesOf(r.userId)).toEqual(["Made before accounts"]);
@@ -75,5 +75,33 @@ describe("signIn", () => {
     const a = await signIn(google("ngozi"), null);
     await db.update(schema.sessions).set({ expiresAt: new Date(Date.now() - 1000) });
     expect(await userForToken(a.token)).toBeNull();
+  });
+});
+
+describe("browser-only spaces (no sign-in)", () => {
+  it("gives each new browser its own empty space", async () => {
+    const db = await getDb();
+    const a = await createGuestForToken(newWorkspaceToken());
+    const b = await createGuestForToken(newWorkspaceToken());
+    expect(a!.id).not.toBe(b!.id);
+    expect(a!.email).toBeNull();
+    await db.insert(schema.prepSpaces).values({ userId: a!.id, title: "Mine", goalType: "general" });
+    expect(await spacesOf(a!.id)).toEqual(["Mine"]);
+    expect(await spacesOf(b!.id)).toEqual([]);
+  });
+
+  it("keeps the same space for the same browser, even when two requests arrive together", async () => {
+    const token = newWorkspaceToken();
+    const [x, y] = await Promise.all([createGuestForToken(token), createGuestForToken(token)]);
+    const again = await createGuestForToken(token);
+    expect(x!.id).toBe(y!.id);
+    expect(again!.id).toBe(x!.id);
+    expect((await userForToken(token))!.id).toBe(x!.id);
+  });
+
+  it("only accepts tokens in the shape the server hands out", () => {
+    expect(isWorkspaceToken(newWorkspaceToken())).toBe(true);
+    expect(isWorkspaceToken("short")).toBe(false);
+    expect(isWorkspaceToken("x".repeat(42) + "!")).toBe(false);
   });
 });

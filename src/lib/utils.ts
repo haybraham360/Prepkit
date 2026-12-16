@@ -30,3 +30,6 @@ export const SPACE_COLORS: Record<string, { bg: string; fg: string; soft: string
   mint: { bg: "bg-mint", fg: "text-mint", soft: "bg-mint-soft" },
   amber: { bg: "bg-amber", fg: "text-amber", soft: "bg-amber-soft" },
 };
+
+/** What to call someone: their name, the start of their email, or "You" for a browser-only space. */
+export const displayName = (u: { name: string; email: string | null }) => u.name || u.email?.split("@")[0] || "You";

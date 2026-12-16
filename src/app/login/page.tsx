@@ -32,10 +32,12 @@ function GoogleG() {
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const sp = await searchParams;
   const next = safeNext(typeof sp.next === "string" ? sp.next : null);
-  if (await getCurrentUser()) redirect(next);
+  if ((await getCurrentUser())?.email) redirect(next);
   const error = typeof sp.error === "string" ? (ERRORS[sp.error] ?? ERRORS.failed) : null;
   const google = googleAuthEnabled();
   const dev = devLoginEnabled();
+  // Signing in is optional; with no way to sign in configured, just go to your private space.
+  if (!google && !dev) redirect(next);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 sm:px-6">

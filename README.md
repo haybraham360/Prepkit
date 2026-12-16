@@ -11,17 +11,21 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in. Locally, the sign-in page also offers a development sign-in that takes any email (each email is its own account), so you can try PrepKit before setting up Google. Data lives in an embedded Postgres (PGlite) under `.data/`.
+Open http://localhost:3000. There is no sign-up: each browser automatically gets its own private space, and nobody else can see what it uploads. Data lives in an embedded Postgres (PGlite) under `.data/`.
 
-## Google sign-in
+## Private spaces and optional Google sign-in
 
-Everyone signs in with Google; each account sees only its own Prep Spaces and documents. No passwords are stored.
+On the first visit the browser gets a random key in an httpOnly cookie, and everything it creates belongs to that key. Clearing cookies or switching browsers starts a new, empty space.
+
+To let people open their spaces on more than one device, turn on Google sign-in. It is optional: signing in moves the browser's spaces into the Google account. No passwords are stored.
 
 1. In the [Google Cloud console](https://console.cloud.google.com/apis/credentials), create an **OAuth client ID** of type **Web application**.
 2. Add the redirect URI `http://localhost:3000/api/auth/google/callback` (and `https://<your-domain>/api/auth/google/callback` for production).
 3. Put the client ID and secret in `.env.local` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then restart.
 
-The development sign-in is switched off in production builds.
+Locally, `/login` also offers a development sign-in that takes any email; it is switched off in production builds.
+
+On Vercel, uploads are stored in a private Blob store (set `BLOB_READ_WRITE_TOKEN` by connecting one) and the database is `DATABASE_URL`. Vercel caps a request at 4.5 MB, so set `MAX_UPLOAD_MB=4` and `NEXT_PUBLIC_UPLOAD_LIMIT_MB=4` there.
 
 ## Configuration
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarDays, Home, Layers, LogOut, Plus, Settings } from "lucide-react";
 import { signOut } from "@/app/actions";
-import { cn } from "@/lib/utils";
+import { cn, displayName } from "@/lib/utils";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -17,7 +17,7 @@ const items = [
 
 const isActive = (path: string, href: string) => path === href || (href === "/dashboard" && path.startsWith("/prep/") && path !== "/prep/new");
 
-export type NavUser = { name: string; email: string; image: string | null };
+export type NavUser = { name: string; email: string | null; image: string | null };
 
 export function Sidebar({ user }: { user: NavUser }) {
   const path = usePathname();
@@ -53,16 +53,18 @@ export function Sidebar({ user }: { user: NavUser }) {
         <div className="mt-auto space-y-2">
           <ThemeToggle withLabel className="w-full" />
           <div className="flex items-center gap-3 rounded-2xl bg-panel-soft p-3">
-            <Avatar name={user.name || user.email} image={user.image} />
+            <Avatar name={displayName(user)} image={user.image} />
             <Link href="/settings" className="min-w-0 flex-1 hover:underline">
-              <p className="truncate text-sm font-bold">{user.name || user.email.split("@")[0]}</p>
-              <p className="truncate text-xs text-muted">{user.email}</p>
+              <p className="truncate text-sm font-bold">{displayName(user)}</p>
+              <p className="truncate text-xs text-muted">{user.email ?? "Private to this browser"}</p>
             </Link>
-            <form action={signOut}>
-              <button type="submit" aria-label="Sign out" title="Sign out" className="grid size-9 place-items-center rounded-full text-muted transition hover:bg-panel hover:text-ink">
-                <LogOut className="size-4" aria-hidden />
-              </button>
-            </form>
+            {user.email && (
+              <form action={signOut}>
+                <button type="submit" aria-label="Sign out" title="Sign out" className="grid size-9 place-items-center rounded-full text-muted transition hover:bg-panel hover:text-ink">
+                  <LogOut className="size-4" aria-hidden />
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </div>

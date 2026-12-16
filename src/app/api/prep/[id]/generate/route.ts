@@ -4,7 +4,7 @@ import { requireApiUser } from "@/lib/auth/session";
 import { requireOwnedSpace } from "@/lib/data/access";
 import { queueBuildKit, runBuildKit } from "@/lib/kit/pipeline";
 
-export const maxDuration = 800;
+export const maxDuration = 300;
 
 /** (Re)generate the study kit in the background; poll GET /api/jobs/:jobId for progress. */
 export const POST = handler(async (_req: Request, ctx: RouteContext<"/api/prep/[id]/generate">) => {

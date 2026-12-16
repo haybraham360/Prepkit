@@ -9,7 +9,10 @@ export type MaterialValue = { files: File[]; text: string; textTitle: string };
 export const emptyMaterial: MaterialValue = { files: [], text: "", textTitle: "" };
 
 const ACCEPT = ".pdf,.docx,.txt,.md,.markdown";
-const MAX_MB = 15;
+// Hosts like Vercel cap a request body (4.5 MB there), so NEXT_PUBLIC_UPLOAD_LIMIT_MB caps all
+// files sent together. Without it, each file may be up to 15 MB.
+const TOTAL_MB = Number(process.env.NEXT_PUBLIC_UPLOAD_LIMIT_MB) || 0;
+const MAX_MB = TOTAL_MB || 15;
 
 export function materialToForm(v: MaterialValue) {
   const fd = new FormData();
@@ -33,6 +36,7 @@ export function MaterialInput({ value, onChange }: { value: MaterialValue; onCha
   const add = (list: FileList | null) => {
     if (!list) return;
     const ok: File[] = [];
+    let total = value.files.reduce((n, f) => n + f.size, 0);
     for (const f of Array.from(list)) {
       const ext = f.name.toLowerCase().split(".").pop();
       if (!["pdf", "docx", "txt", "md", "markdown"].includes(ext ?? "")) {
@@ -43,6 +47,11 @@ export function MaterialInput({ value, onChange }: { value: MaterialValue; onCha
         setError(`“${f.name}” is over ${MAX_MB} MB.`);
         continue;
       }
+      if (TOTAL_MB && total + f.size > TOTAL_MB * 1024 * 1024) {
+        setError(`Files can add up to ${TOTAL_MB} MB at a time. Add “${f.name}” in a separate upload.`);
+        continue;
+      }
+      total += f.size;
       ok.push(f);
     }
     if (ok.length) setError(null);
@@ -87,7 +96,7 @@ export function MaterialInput({ value, onChange }: { value: MaterialValue; onCha
             <FileUp className="size-6" aria-hidden />
           </span>
           <p className="mt-3 font-semibold">Drop files here</p>
-          <p className="text-sm text-muted">PDF, Word, TXT or Markdown · up to {MAX_MB} MB each</p>
+          <p className="text-sm text-muted">PDF, Word, TXT or Markdown · {TOTAL_MB ? `up to ${TOTAL_MB} MB in total` : `up to ${MAX_MB} MB each`}</p>
           <button type="button" onClick={() => ref.current?.click()} className="mt-4 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-on-ink hover:bg-ink-soft">
             Choose files
           </button>

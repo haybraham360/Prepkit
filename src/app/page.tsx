@@ -23,8 +23,8 @@ export default async function Landing() {
 
       <section className="relative overflow-hidden rounded-[40px] bg-panel shadow-soft">
         <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-bg-deep/70 to-transparent" aria-hidden />
-        <div className="relative grid items-center gap-6 px-6 pb-10 pt-8 sm:px-12 md:grid-cols-[1.05fr_1fr] md:py-16">
-          <div className="order-2 md:order-1">
+        <div className="relative grid items-center gap-6 px-6 pb-10 pt-8 sm:px-12 md:grid-cols-[1.05fr_1fr] md:py-16 [&>*]:min-w-0">
+          <div className="stagger order-2 md:order-1">
             <h1 className="text-[40px] font-bold leading-[1.05] tracking-tight text-ink sm:text-[56px]">
               Give it your notes.
               <br />
@@ -77,7 +77,7 @@ export default async function Landing() {
         </ol>
       </section>
 
-      <section className="mt-16 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+      <section className="mt-16 grid gap-4 lg:grid-cols-[1.2fr_1fr] [&>*]:min-w-0">
         <div className="rounded-[28px] bg-panel p-6 shadow-soft">
           <h3 className="text-xl font-bold">A mock interview that pushes back</h3>
           <p className="mt-1 text-muted">One question at a time, follow-ups when you're vague, and honest feedback after each answer.</p>

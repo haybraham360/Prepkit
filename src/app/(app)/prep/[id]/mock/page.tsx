@@ -31,7 +31,7 @@ export default async function MockPage(props: PageProps<"/prep/[id]/mock">) {
   }
   const defaultSubtype = space.goalType === "interview" ? space.context.interviewType ?? "technical" : "oral_exam";
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+    <div className="grid gap-6 lg:grid-cols-[1fr_340px] [&>*]:min-w-0">
       <MockStarter spaceId={id} goalType={space.goalType} topics={topics} defaultSubtype={defaultSubtype} />
       <section>
         <SectionTitle>Past sessions</SectionTitle>

@@ -12,6 +12,7 @@ import { Avatar } from "@/components/app-nav";
 import { displayName } from "@/lib/utils";
 import { LinkButton, SectionTitle, buttonClass } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { CountUp } from "@/components/count-up";
 import { loadSamples } from "@/app/actions";
 import { aiEnabled } from "@/lib/env";
 
@@ -42,8 +43,8 @@ export default async function Dashboard() {
         </div>
       </header>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
-        <div className="min-w-0 space-y-6">
+      <div className="grid gap-6 xl:grid-cols-[1fr_360px] [&>*]:min-w-0">
+        <div className="stagger min-w-0 space-y-6">
           <section className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-bg-deep to-violet-soft p-6 shadow-soft sm:p-8">
             <GlassRing className="pointer-events-none absolute -right-10 -top-6 w-48 sm:-right-4 sm:w-56" />
             <div className="relative max-w-sm">
@@ -77,7 +78,7 @@ export default async function Dashboard() {
           <section>
             <SectionTitle>Your Prep Spaces</SectionTitle>
             {rows.length ? (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="stagger grid gap-4 md:grid-cols-2">
                 {rows.map((r) => (
                   <SpaceCard key={r.space.id} space={r.space} topicCount={r.topicCount} cardCount={r.cardCount} due={r.due} readiness={r.readiness.overall} job={r.job} />
                 ))}
@@ -100,7 +101,7 @@ export default async function Dashboard() {
           </section>
         </div>
 
-        <aside className="min-w-0 space-y-4">
+        <aside className="stagger min-w-0 space-y-4">
           <div className="rounded-[32px] bg-panel p-5 shadow-soft">
             <WeekStrip days={weekDays(today, 0, 6).slice(0, 5)} selected={today} marked={marked} />
             <div className="mt-5 flex items-center justify-between">
@@ -121,11 +122,11 @@ export default async function Dashboard() {
 
 function StatTile({ icon, tone, value, unit, label, href }: { icon: React.ReactNode; tone: string; value: number; unit: string; label: string; href: string }) {
   return (
-    <div className="rounded-[28px] bg-panel p-4 shadow-soft sm:p-5">
+    <div className="lift rounded-[28px] bg-panel p-4 shadow-soft sm:p-5">
       <div className="flex items-start justify-between gap-2">
         <span className={`grid size-11 place-items-center rounded-full text-white ${tone}`}>{icon}</span>
         <p className="text-right">
-          <span className="text-[28px] font-semibold leading-none">{value}</span> <span className="text-sm text-muted">{unit}</span>
+          <CountUp value={value} className="text-[28px] font-semibold leading-none tabular-nums" /> <span className="text-sm text-muted">{unit}</span>
         </p>
       </div>
       <div className="mt-5 flex items-end justify-between gap-2">

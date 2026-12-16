@@ -51,7 +51,7 @@ export function PlanTimeline({ items, isToday, emptyText }: { items: PlanItem[];
   const slots = Array.from(new Set(items.map((i) => i.time)));
   const nowH = new Date().getHours();
   return (
-    <ol className="@container space-y-1">
+    <ol className="stagger @container space-y-1">
       {slots.map((slot) => {
         const h = Number(slot.slice(0, 2));
         return (

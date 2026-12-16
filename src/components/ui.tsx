@@ -22,7 +22,7 @@ const sizes: Record<Size, string> = {
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
   return cn(
-    "inline-flex items-center justify-center rounded-full font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 whitespace-nowrap",
+    "press inline-flex items-center justify-center rounded-full font-semibold disabled:pointer-events-none disabled:opacity-50 whitespace-nowrap",
     variants[variant],
     sizes[size],
     className,
@@ -142,9 +142,10 @@ export function Ring({ value, size = 64, label }: { value: number | null; size?:
           r={r}
           strokeWidth={6}
           strokeLinecap="round"
-          className="fill-none stroke-violet transition-[stroke-dashoffset] duration-700"
+          className="ring-draw fill-none stroke-violet transition-[stroke-dashoffset] duration-700"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - v)}
+          style={{ ["--full" as string]: c }}
         />
       </svg>
       <span className="absolute text-sm font-bold text-ink">{value === null ? "—" : `${Math.round(v * 100)}`}</span>

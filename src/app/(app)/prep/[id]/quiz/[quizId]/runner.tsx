@@ -10,6 +10,8 @@ import { Sources } from "@/components/sources";
 import type { AttemptFeedback } from "@/lib/db/schema";
 import type { SourceInfo } from "@/lib/data/queries";
 import { cn } from "@/lib/utils";
+import { Confetti } from "@/components/confetti";
+import { CountUp } from "@/components/count-up";
 
 export type RunnerQuestion = {
   id: string;
@@ -95,7 +97,7 @@ export function QuizRunner({ spaceId, title, questions: initial, timeLimitMinute
           </span>
         )}
       </div>
-      <Panel className="p-6 sm:p-8">
+      <Panel key={index} className="card-in p-6 sm:p-8">
         <div className="flex items-center gap-2">
           <Badge tone="sky">{TYPE_LABEL[q.type]}</Badge>
           <Badge tone="plain">
@@ -121,8 +123,9 @@ export function QuizRunner({ spaceId, title, questions: initial, timeLimitMinute
                     aria-checked={answer === o}
                     key={o}
                     onClick={() => setAnswer(o)}
+                    style={{ animationDelay: `${120 + i * 60}ms` }}
                     className={cn(
-                      "flex items-center gap-3 rounded-[20px] border-2 p-4 text-left transition",
+                      "press appear flex items-center gap-3 rounded-[20px] border-2 p-4 text-left",
                       answer === o ? "border-violet bg-violet-soft" : "border-line hover:border-violet/40",
                     )}
                   >
@@ -150,7 +153,7 @@ export function QuizRunner({ spaceId, title, questions: initial, timeLimitMinute
           </form>
         ) : (
           <div className="mt-6">
-            <Feedback q={q} />
+            <Feedback q={q} live />
             <div className="mt-5 flex justify-end">
               <Button
                 onClick={() => {
@@ -170,13 +173,13 @@ export function QuizRunner({ spaceId, title, questions: initial, timeLimitMinute
   );
 }
 
-function Feedback({ q }: { q: RunnerQuestion }) {
+function Feedback({ q, live = false }: { q: RunnerQuestion; live?: boolean }) {
   const r = q.result!;
   const v = r.feedback.verdict;
   const Icon = v === "correct" ? CheckCircle2 : v === "partial" ? CircleDashed : XCircle;
   return (
     <div className="space-y-4" aria-live="polite">
-      <div className={cn("flex items-start gap-3 rounded-[20px] p-4", v === "correct" ? "bg-mint-soft" : v === "partial" ? "bg-amber-soft" : "bg-coral-soft")}>
+      <div className={cn("flex items-start gap-3 rounded-[20px] p-4", live && (v === "correct" ? "pop" : v === "incorrect" ? "shake" : "appear"), v === "correct" ? "bg-mint-soft" : v === "partial" ? "bg-amber-soft" : "bg-coral-soft")}>
         <Icon className={cn("mt-0.5 size-5 shrink-0", v === "correct" ? "text-mint" : v === "partial" ? "text-[#b9850f]" : "text-coral")} aria-hidden />
         <div className="min-w-0">
           <p className="font-bold">
@@ -233,10 +236,13 @@ function Results({ spaceId, title, questions, timeUp }: { spaceId: string; title
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <Panel className="text-center">
+      <Panel className="appear relative text-center">
+        {score >= 0.6 && <Confetti />}
         {timeUp && <Badge tone="coral">Time&apos;s up</Badge>}
         <p className="mt-2 text-sm font-semibold text-muted">{title}</p>
-        <p className="mt-2 text-6xl font-bold tracking-tight">{Math.round(score * 100)}%</p>
+        <p className="pop mt-2 text-6xl font-bold tracking-tight">
+          <CountUp value={Math.round(score * 100)} className="tabular-nums" />%
+        </p>
         <p className="mt-1 text-muted">
           {Math.round(got * 10) / 10} of {total} marks · {score >= 0.8 ? "Excellent work." : score >= 0.6 ? "Good — review the misses below." : "Keep going: review the misses, then drill the flashcards."}
         </p>
@@ -245,7 +251,7 @@ function Results({ spaceId, title, questions, timeUp }: { spaceId: string; title
           <LinkButton href={`/prep/${spaceId}/flashcards`} variant="outline">Review flashcards</LinkButton>
         </div>
       </Panel>
-      <ul className="space-y-2">
+      <ul className="stagger space-y-2">
         {questions.map((q, i) => {
           const v = q.result?.feedback.verdict ?? "incorrect";
           return (

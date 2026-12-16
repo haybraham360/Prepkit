@@ -28,7 +28,7 @@ export function SpaceCard({
   const busy = job && (job.status === "queued" || job.status === "running");
 
   return (
-    <article className="relative flex flex-col rounded-[28px] bg-gradient-to-br from-violet-soft to-panel p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
+    <article className="lift relative flex flex-col rounded-[28px] bg-gradient-to-br from-violet-soft to-panel p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <span className={cn("grid size-11 place-items-center rounded-full text-white", color.bg)}>
           <Icon className="size-5" aria-hidden />

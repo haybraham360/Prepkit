@@ -47,7 +47,7 @@ export function MaterialManager({ spaceId, docs, initialError }: { spaceId: stri
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+    <div className="grid gap-6 lg:grid-cols-[1fr_380px] [&>*]:min-w-0">
       <section>
         <SectionTitle action={docs.length > 0 && <GenerateButton spaceId={spaceId} label={pending ? "Build kit with new material" : "Regenerate kit"} variant={pending ? "primary" : "outline"} />}>
           Your material

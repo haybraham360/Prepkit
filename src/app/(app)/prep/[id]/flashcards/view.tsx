@@ -7,6 +7,8 @@ import { Badge, Button, Field, Input, LinkButton, Panel, Progress, Textarea } fr
 import { RichText } from "@/components/rich-text";
 import { Sources } from "@/components/sources";
 import { cn, formatDate } from "@/lib/utils";
+import { Confetti } from "@/components/confetti";
+import { CountUp } from "@/components/count-up";
 import type { SourceInfo } from "@/lib/data/queries";
 
 type Card = { id: string; front: string; back: string; type: string; topicId: string | null; isUserCreated: boolean; due: boolean; dueAt: string; isNew: boolean };
@@ -77,6 +79,8 @@ function Review({ spaceId, topic }: { spaceId: string; topic: string | null }) {
   const [flipped, setFlipped] = useState(false);
   const [cram, setCram] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The rated card slides out ("again"/skip to the left, known to the right) before the next one comes in.
+  const [leaving, setLeaving] = useState<"left" | "right" | null>(null);
 
   const load = useCallback(
     async (all = false) => {
@@ -108,18 +112,18 @@ function Review({ spaceId, topic }: { spaceId: string; topic: string | null }) {
 
   const go = useCallback(
     (to: number) => {
-      if (!queue) return;
+      if (!queue || leaving) return; // wait for the card that's sliding out
       const next = Math.max(0, Math.min(to, frontier));
       setPos(next);
       // cards you've already answered open on the answer side
       setFlipped(next < frontier);
     },
-    [queue, frontier],
+    [queue, frontier, leaving],
   );
 
   const record = useCallback(
     (a: Answer) => {
-      if (!card || !queue || lookingBack) return;
+      if (!card || !queue || lookingBack || leaving) return;
       if (a > 0 && !cram) {
         fetch(`/api/flashcards/${card.id}/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rating: a }) })
           .then((r) => {
@@ -127,13 +131,19 @@ function Review({ spaceId, topic }: { spaceId: string; topic: string | null }) {
           })
           .catch(() => setError("A rating didn't save. Check your connection."));
       }
-      // "Again" and "Skip" bring the card back at the end of this session.
-      if (a === 1 || a === 0) setQueue([...queue, card]);
-      setAnswers([...answers, a]);
-      setPos(pos + 1);
-      setFlipped(false);
+      const advance = () => {
+        // "Again" and "Skip" bring the card back at the end of this session.
+        if (a === 1 || a === 0) setQueue([...queue, card]);
+        setAnswers([...answers, a]);
+        setPos(pos + 1);
+        setFlipped(false);
+        setLeaving(null);
+      };
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return advance();
+      setLeaving(a <= 1 ? "left" : "right");
+      setTimeout(advance, 260);
     },
-    [card, queue, lookingBack, cram, answers, pos],
+    [card, queue, lookingBack, leaving, cram, answers, pos],
   );
 
   useEffect(() => {
@@ -177,7 +187,7 @@ function Review({ spaceId, topic }: { spaceId: string; topic: string | null }) {
         {cram && <Badge tone="amber">Cram mode</Badge>}
       </div>
 
-      <div className="flip">
+      <div key={pos} className={cn("flip", leaving === "left" ? "card-out-left" : leaving === "right" ? "card-out-right" : "card-in")}>
         <div className={cn("flip-inner relative min-h-[260px] sm:min-h-[340px]", flipped && "is-flipped")}>
           <button
             type="button"
@@ -222,7 +232,7 @@ function Review({ spaceId, topic }: { spaceId: string; topic: string | null }) {
             <p className="mb-2 text-center text-sm font-semibold text-ink-soft">How well did you know it?</p>
             <div className="grid grid-cols-4 gap-2">
               {RATINGS.map(({ r, label, cls }) => (
-                <button key={r} type="button" onClick={() => record(r)} className={cn("flex flex-col items-center rounded-[20px] py-3 font-bold transition", cls)}>
+                <button key={r} type="button" onClick={() => record(r)} className={cn("press appear flex flex-col items-center rounded-[20px] py-3 font-bold", cls)} style={{ animationDelay: `${(r - 1) * 50}ms` }}>
                   {label}
                   <span className="text-xs font-medium opacity-80">{cram ? `key ${r}` : card.intervals[r]}</span>
                 </button>
@@ -237,16 +247,16 @@ function Review({ spaceId, topic }: { spaceId: string; topic: string | null }) {
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-2">
-        <Button variant="ghost" onClick={() => go(pos - 1)} disabled={pos === 0}>
+        <Button variant="ghost" onClick={() => go(pos - 1)} disabled={pos === 0 || !!leaving}>
           <ChevronLeft className="size-4" aria-hidden /> Previous
         </Button>
         <p className="hidden text-xs text-muted sm:block">Space flips · 1–4 rates · ← → move</p>
         {lookingBack ? (
-          <Button variant="ghost" onClick={() => go(pos + 1)}>
+          <Button variant="ghost" onClick={() => go(pos + 1)} disabled={!!leaving}>
             Next <ChevronRight className="size-4" aria-hidden />
           </Button>
         ) : (
-          <Button variant="ghost" onClick={() => record(0)}>
+          <Button variant="ghost" onClick={() => record(0)} disabled={!!leaving}>
             Skip <ChevronRight className="size-4" aria-hidden />
           </Button>
         )}
@@ -260,8 +270,9 @@ function SessionDone({ spaceId, rated, cram, onCram, empty }: { spaceId: string;
   const counts = [1, 2, 3, 4].map((r) => rated.filter((a) => a === r).length);
   const nothing = rated.length === 0;
   return (
-    <Panel className="mx-auto max-w-2xl py-10 text-center">
-      <div className="mx-auto grid size-16 place-items-center rounded-full bg-mint-soft text-mint">
+    <Panel className="appear relative mx-auto max-w-2xl py-10 text-center">
+      {!nothing && !empty && <Confetti />}
+      <div className="pop mx-auto grid size-16 place-items-center rounded-full bg-mint-soft text-mint">
         <Check className="size-8" aria-hidden />
       </div>
       <h2 className="mt-4 text-2xl font-bold">{empty ? "Nothing due right now" : nothing ? "No cards rated" : "Session complete"}</h2>
@@ -276,7 +287,7 @@ function SessionDone({ spaceId, rated, cram, onCram, empty }: { spaceId: string;
         <div className="mx-auto mt-6 grid max-w-sm grid-cols-4 gap-2">
           {RATINGS.map(({ r, label }, i) => (
             <div key={r} className="rounded-2xl bg-panel-soft py-2">
-              <p className="text-xl font-bold tabular-nums">{counts[i]}</p>
+              <CountUp value={counts[i]} className="block text-xl font-bold tabular-nums" />
               <p className="text-xs text-muted">{label}</p>
             </div>
           ))}

@@ -28,7 +28,7 @@ export default async function LearnPage(props: PageProps<"/prep/[id]/learn">) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] [&>*]:min-w-0">
       <nav aria-label="Topics" className="lg:sticky lg:top-8 lg:self-start">
         <ul className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible">
           {topics.map((t) => (

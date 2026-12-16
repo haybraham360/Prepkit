@@ -164,7 +164,7 @@ export function MockChat({
         {messages
           .filter((m) => m.role !== "system")
           .map((m) => (
-            <li key={m.id}>
+            <li key={m.id} className="appear">
               {m.role === "interviewer" ? (
                 <Bubble who={who} followUp={m.meta.isFollowUp} topic={m.meta.topicName}>
                   <RichText text={m.content} />
@@ -390,7 +390,19 @@ function ScoreRing({ score }: { score: number }) {
     <div className="relative grid size-28 shrink-0 place-items-center" role="img" aria-label={score ? `Overall score ${score.toFixed(1)} out of 5` : "No score yet"}>
       <svg viewBox="0 0 112 112" className="absolute inset-0 -rotate-90" aria-hidden>
         <circle cx="56" cy="56" r={r} fill="none" stroke="var(--line)" strokeWidth="10" />
-        <circle cx="56" cy="56" r={r} fill="none" stroke={tone} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${frac * c} ${c}`} />
+        <circle
+          cx="56"
+          cy="56"
+          r={r}
+          fill="none"
+          stroke={tone}
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - frac)}
+          className="ring-draw"
+          style={{ ["--full" as string]: c }}
+        />
       </svg>
       <span className="relative text-center leading-none">
         <span className="block text-3xl font-bold">{score ? score.toFixed(1) : "—"}</span>

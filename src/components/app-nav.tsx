@@ -27,7 +27,7 @@ export function Sidebar({ user }: { user: NavUser }) {
         <Logo />
         <Link
           href="/prep/new"
-          className="mt-8 flex h-12 items-center justify-center gap-2 rounded-full bg-violet font-semibold text-white shadow-[0_10px_24px_-10px_var(--violet)] transition hover:brightness-110"
+          className="mt-8 flex h-12 items-center justify-center gap-2 rounded-full bg-violet font-semibold text-white shadow-[0_10px_24px_-10px_var(--violet)] press hover:brightness-110"
         >
           <Plus className="size-5" aria-hidden /> New Prep Space
         </Link>
@@ -98,7 +98,7 @@ export function BottomNav() {
           <Link
             href="/prep/new"
             aria-label="New Prep Space"
-            className="-mt-7 mb-2 grid size-16 place-items-center rounded-full bg-violet text-white shadow-[0_12px_28px_-8px_var(--violet)] ring-[6px] ring-bg transition hover:brightness-110"
+            className="-mt-7 mb-2 grid size-16 place-items-center rounded-full bg-violet text-white shadow-[0_12px_28px_-8px_var(--violet)] ring-[6px] ring-bg press hover:brightness-110"
           >
             <Plus className="size-7" aria-hidden />
           </Link>

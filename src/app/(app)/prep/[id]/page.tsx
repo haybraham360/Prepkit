@@ -65,7 +65,7 @@ export default async function SpaceOverview(props: PageProps<"/prep/[id]">) {
 
       {hasKit && (
         <>
-          <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+          <div className="grid gap-4 lg:grid-cols-[1fr_300px] [&>*]:min-w-0">
             <Panel>
               <h2 className="text-lg font-bold">What this covers</h2>
               <p className="prose-study mt-2 text-ink-soft">{space.overview}</p>

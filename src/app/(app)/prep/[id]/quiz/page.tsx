@@ -29,7 +29,7 @@ export default async function QuizPage(props: PageProps<"/prep/[id]/quiz">) {
         ? ["short_answer", "fill_blank"]
         : ["mcq", "short_answer", "true_false"];
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+    <div className="grid gap-6 lg:grid-cols-[1fr_340px] [&>*]:min-w-0">
       <QuizConfigurator spaceId={id} topics={topics} initialTopic={typeof topic === "string" ? topic : null} defaultTypes={defaultTypes} />
       <section>
         <SectionTitle>Past quizzes</SectionTitle>
